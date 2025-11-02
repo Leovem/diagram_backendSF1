@@ -1,0 +1,88 @@
+<%_ // list_page.dart.ejs _%>
+
+import 'package:flutter/material.dart';
+import '../models/<%= className.toLowerCase() %>.dart';
+import '../services/<%= className.toLowerCase() %>_service.dart';
+import '<%= className.toLowerCase() %>_form_page.dart';
+
+class <%= className %>ListPage extends StatefulWidget {
+  const <%= className %>ListPage({Key? key}) : super(key: key);
+
+  @override
+  State<<%= className %>ListPage> createState() => _<%= className %>ListPageState();
+}
+
+class _<%= className %>ListPageState extends State<<%= className %>ListPage> {
+  final <%= className %>Service _service = <%= className %>Service();
+  List<<%= className %>> items = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadItems();
+  }
+
+  Future<void> _loadItems() async {
+    setState(() => isLoading = true);
+    items = await _service.listar();
+    setState(() => isLoading = false);
+  }
+
+  void _goToForm([<%= className %>? item]) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => <%= className %>FormPage(item: item),
+      ),
+    );
+    if (result == true) _loadItems();
+  }
+
+  void _delete(<%= className %> item) async {
+    await _service.eliminar(int.parse(item.id!));
+    _loadItems();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Gestión de <%= className %>')),
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: items.length,
+              itemBuilder: (context, i) {
+                final e = items[i];
+                return Card(
+                  margin: const EdgeInsets.symmetric(vertical: 6),
+                  child: ListTile(
+                    title: Text(e.nombre ?? ''),
+                    subtitle: <%- relations.length > 0
+                        ? 'Text("Relacionado")'
+                        : 'null' %>,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.edit),
+                          onPressed: () => _goToForm(e),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete),
+                          onPressed: () => _delete(e),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _goToForm(),
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}

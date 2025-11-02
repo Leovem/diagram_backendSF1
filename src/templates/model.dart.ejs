@@ -1,0 +1,48 @@
+<%_ // model.dart.ejs _%>
+
+class <%= className %> {
+  <% fields.forEach(f => { %>
+    <%= f.type === 'int' ? 'int?' : f.type === 'double' ? 'double?' : 'String?' %> <%= f.name %>;
+  <% }) %>
+
+  <% relations.forEach(r => { 
+    if (r.type === 'many-to-one' || r.type === 'one-to-one') { %>
+      <%= r.to %>? <%= r.to.toLowerCase() %>;
+  <% } }) %>
+
+  <%= className %>({
+    <% fields.forEach(f => { %>
+      this.<%= f.name %>,
+    <% }) %>
+    <% relations.forEach(r => { 
+      if (r.type === 'many-to-one' || r.type === 'one-to-one') { %>
+        this.<%= r.to.toLowerCase() %>,
+    <% } }) %>
+  });
+
+  factory <%= className %>.fromJson(Map<String, dynamic> json) {
+    return <%= className %>(
+      <% fields.forEach(f => { %>
+        <%= f.name %>: json['<%= f.name %>']<%= f.name === 'id' ? '?.toString()' : '' %>,
+      <% }) %>
+      <% relations.forEach(r => { 
+        if (r.type === 'many-to-one' || r.type === 'one-to-one') { %>
+          <%= r.to.toLowerCase() %>: json['<%= r.to.toLowerCase() %>'] != null
+              ? <%= r.to %>.fromJson(json['<%= r.to.toLowerCase() %>'])
+              : null,
+      <% } }) %>
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      <% fields.forEach(f => { %>
+        '<%= f.name %>': <%= f.name %>,
+      <% }) %>
+      <% relations.forEach(r => { 
+        if (r.type === 'many-to-one' || r.type === 'one-to-one') { %>
+          '<%= r.to.toLowerCase() %>': <%= r.to.toLowerCase() %>?.toJson(),
+      <% } }) %>
+    };
+  }
+}

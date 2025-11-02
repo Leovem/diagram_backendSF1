@@ -1,0 +1,52 @@
+<%_ // service.dart.ejs _%>
+
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import '../models/<%= className.toLowerCase() %>.dart';
+
+class <%= className %>Service {
+  static const String baseUrl = 'http://localhost:8080/api/<%= className.toLowerCase() %>s';
+
+  Future<List<<%= className %>>> listar() async {
+    final res = await http.get(Uri.parse(baseUrl));
+    if (res.statusCode == 200) {
+      final List data = jsonDecode(res.body);
+      return data.map((e) => <%= className %>.fromJson(e)).toList();
+    } else {
+      throw Exception('Error al listar <%= className.toLowerCase() %>s');
+    }
+  }
+
+  Future<<%= className %>> crear(<%= className %> entidad) async {
+    final res = await http.post(
+      Uri.parse(baseUrl),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(entidad.toJson()),
+    );
+    if (res.statusCode == 200 || res.statusCode == 201) {
+      return <%= className %>.fromJson(jsonDecode(res.body));
+    } else {
+      throw Exception('Error al crear <%= className.toLowerCase() %>');
+    }
+  }
+
+  Future<<%= className %>> actualizar(<%= className %> entidad) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/${entidad.id}'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(entidad.toJson()),
+    );
+    if (res.statusCode == 200) {
+      return <%= className %>.fromJson(jsonDecode(res.body));
+    } else {
+      throw Exception('Error al actualizar <%= className.toLowerCase() %>');
+    }
+  }
+
+  Future<void> eliminar(int id) async {
+    final res = await http.delete(Uri.parse('$baseUrl/$id'));
+    if (res.statusCode != 204 && res.statusCode != 200) {
+      throw Exception('Error al eliminar <%= className.toLowerCase() %>');
+    }
+  }
+}

@@ -13,6 +13,7 @@ require('./src/models/User')
 // Rutas
 const userRoutes = require('./src/routes')        // /api/users
 const roleRoutes = require('./src/roleRoutes')    // /api/roles
+const generateRoutes = require('./src/generatorRoutes')
 
 const app = express()
 
@@ -40,6 +41,7 @@ app.get('/', (_req, res) => res.send('OK'))
 // Rutas API
 app.use('/api/users', userRoutes)
 app.use('/api/roles', roleRoutes)
+app.use('/api/generate', generateRoutes)
 
 // Endpoints de salud / prueba
 app.get('/api/ping', (_req, res) => res.json({ ok: true, message: 'pong' }))

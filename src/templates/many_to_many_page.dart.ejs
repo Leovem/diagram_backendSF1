@@ -1,0 +1,127 @@
+<%_ // many_to_many_page.dart.ejs _%>
+
+import 'package:flutter/material.dart';
+import '../models/<%= fromClass.toLowerCase() %>.dart';
+import '../models/<%= toClass.toLowerCase() %>.dart';
+import '../services/<%= fromClass.toLowerCase() %>_service.dart';
+import '../services/<%= toClass.toLowerCase() %>_service.dart';
+
+class <%= fromClass %><%= toClass %>Page extends StatefulWidget {
+  const <%= fromClass %><%= toClass %>Page({Key? key}) : super(key: key);
+
+  @override
+  State<<%= fromClass %><%= toClass %>Page> createState() =>
+      _<%= fromClass %><%= toClass %>PageState();
+}
+
+class _<%= fromClass %><%= toClass %>PageState
+    extends State<<%= fromClass %><%= toClass %>Page> {
+  List<<%= fromClass %>> fromItems = [];
+  List<<%= toClass %>> toItems = [];
+  List<Map<String, dynamic>> asignaciones = [];
+
+  <%= fromClass %>? selectedFrom;
+  <%= toClass %>? selectedTo;
+
+  final fromService = <%= fromClass %>Service();
+  final toService = <%= toClass %>Service();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    fromItems = await fromService.listar();
+    toItems = await toService.listar();
+    // cargar asignaciones desde endpoint
+    setState(() {});
+  }
+
+  void _agregar() async {
+    if (selectedFrom == null || selectedTo == null) return;
+    // llamar endpoint POST para crear asignación
+    _loadData();
+  }
+
+  void _eliminar(Map<String, dynamic> asignacion) async {
+    // llamar endpoint DELETE
+    _loadData();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar:
+          AppBar(title: Text('Asignaciones <%= fromClass %> - <%= toClass %>')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButton<<%= fromClass %>>(
+                    value: selectedFrom,
+                    items: fromItems
+                        .map((e) => DropdownMenuItem(
+                              value: e,
+                              child: Text(e.nombre!),
+                            ))
+                        .toList(),
+                    onChanged: (v) => setState(() => selectedFrom = v),
+                    hint: Text('<%= fromClass %>'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButton<<%= toClass %>>(
+                    value: selectedTo,
+                    items: toItems
+                        .map((e) => DropdownMenuItem(
+                              value: e,
+                              child: Text(e.nombre!),
+                            ))
+                        .toList(),
+                    onChanged: (v) => setState(() => selectedTo = v),
+                    hint: Text('<%= toClass %>'),
+                  ),
+                ),
+                IconButton(icon: Icon(Icons.add), onPressed: _agregar),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Expanded(
+              child: DataTable(
+                columns: const [
+                  DataColumn(label: Text('<%= fromClass %>')),
+                  DataColumn(label: Text('<%= toClass %>')),
+                  DataColumn(label: Text('Acciones')),
+                ],
+                rows: asignaciones
+                    .map(
+                      (a) => DataRow(
+                        cells: [
+                          DataCell(Text(
+                              a['<%= fromClass.toLowerCase() %>'].nombre!)),
+                          DataCell(Text(
+                              a['<%= toClass.toLowerCase() %>'].nombre!)),
+                          DataCell(
+                            IconButton(
+                              icon: Icon(Icons.delete),
+                              onPressed: () => _eliminar(a),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
