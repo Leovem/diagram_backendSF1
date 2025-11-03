@@ -1,0 +1,141 @@
+<%_ // form_page.dart.ejs _%>
+
+import 'package:flutter/material.dart';
+import '../models/<%= className.toLowerCase() %>.dart';
+
+<% relations.forEach(r => { if(r.type==='many-to-one'){ %>
+import '../services/<%= r.to.toLowerCase() %>_service.dart';
+import '../models/<%= r.to.toLowerCase() %>.dart';
+<% } }) %>
+
+import '../services/<%= className.toLowerCase() %>_service.dart';
+
+class <%= className %>FormPage extends StatefulWidget {
+  final <%= className %>? item;
+
+  const <%= className %>FormPage({Key? key, this.item}) : super(key: key);
+
+  @override
+  State<<%= className %>FormPage> createState() => _<%= className %>FormPageState();
+}
+
+class _<%= className %>FormPageState extends State<<%= className %>FormPage> {
+  final _formKey = GlobalKey<FormState>();
+  final <%= className %>Service _service = <%= className %>Service();
+
+  <% relations.forEach(r => { if(r.type==='many-to-one'){ %>
+  final <%= r.to.toLowerCase() %>Service = <%= r.to %>Service();
+  List<<%= r.to %>> <%= r.to.toLowerCase() %>s = [];
+  <%= r.to %>? selected<%= r.to %>;
+  <% } }) %>
+
+  <% fields.forEach(f => { if(!f.primary){ %>
+  late String <%= f.name %> = widget.item?.<%= f.name %> ?? '';
+  <% } }) %>
+
+  bool isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    <% relations.forEach(r => { if(r.type==='many-to-one'){ %>
+    _load<%= r.to %>s();
+    <% } }) %>
+  }
+
+  <% relations.forEach(r => { if(r.type==='many-to-one'){ %>
+  Future<void> _load<%= r.to %>s() async {
+    <%= r.to.toLowerCase() %>s = await <%= r.to.toLowerCase() %>Service.listar();
+    if (widget.item?.<%= r.to.toLowerCase() %> != null) {
+      selected<%= r.to %> = widget.item!.<%= r.to.toLowerCase() %>;
+    }
+    setState(() {});
+  }
+  <% } }) %>
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    _formKey.currentState!.save();
+
+    setState(() => isLoading = true);
+
+    final entity = <%= className %>(
+        <% fields.forEach(f => { 
+            if (f.name === 'id') { %>
+                id: widget.item != null ? id : null,
+            <% } else if(!f.primary){ %>
+            <%= f.name %>: <%= f.name %>,
+            <% } }) %>
+            <% relations.forEach(r => { 
+                if(r.type === 'many-to-one'){ %>
+                    <%= r.to.toLowerCase() %>: selected<%= r.to %>,
+                    <% } }) %>
+    );
+
+    if (widget.item == null) {
+      await _service.crear(entity);
+    } else {
+      await _service.actualizar(entity);
+    }
+
+    setState(() => isLoading = false);
+
+    if (!mounted) return;
+    Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.item == null
+            ? 'Crear <%= className %>'
+            : 'Editar <%= className %>'),
+      ),
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : Padding(
+              padding: const EdgeInsets.all(16),
+              child: Form(
+                key: _formKey,
+                child: ListView(
+                  children: [
+                    <% fields.forEach(f => { if(!f.primary){ %>
+                    TextFormField(
+                      initialValue: <%= f.name %>,
+                      decoration: InputDecoration(labelText: '<%= f.name %>'),
+                      validator: (v) =>
+                          v == null || v.isEmpty ? 'Requerido' : null,
+                      onSaved: (v) => <%= f.name %> = v!,
+                    ),
+                    const SizedBox(height: 12),
+                    <% } }) %>
+
+                    <% relations.forEach(r => { if(r.type==='many-to-one'){ %>
+                    DropdownButtonFormField<<%= r.to %>>(
+                      value: selected<%= r.to %>,
+                      decoration: InputDecoration(labelText: '<%= r.to %>'),
+                      items: <%= r.to.toLowerCase() %>s
+                          .map((e) => DropdownMenuItem(
+                                value: e,
+                                child: Text(e.nombre),
+                              ))
+                          .toList(),
+                      onChanged: (v) =>
+                          setState(() => selected<%= r.to %> = v),
+                    ),
+                    const SizedBox(height: 12),
+                    <% } }) %>
+
+                    ElevatedButton.icon(
+                      icon: const Icon(Icons.save),
+                      label: const Text('Guardar'),
+                      onPressed: _save,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+}
