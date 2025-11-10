@@ -3,10 +3,10 @@
 import 'package:flutter/material.dart';
 import '../models/<%= className.toLowerCase() %>.dart';
 
-<% relations.forEach(r => { if(r.type==='many-to-one'){ %>
-import '../services/<%= r.to.toLowerCase() %>_service.dart';
-import '../models/<%= r.to.toLowerCase() %>.dart';
-<% } }) %>
+<% relations.forEach(r => { %>
+import '../services/<%= r.name.toLowerCase() %>_service.dart';
+import '../models/<%= r.name.toLowerCase() %>.dart';
+<% }) %>
 
 import '../services/<%= className.toLowerCase() %>_service.dart';
 
@@ -21,13 +21,14 @@ class <%= className %>FormPage extends StatefulWidget {
 
 class _<%= className %>FormPageState extends State<<%= className %>FormPage> {
   final _formKey = GlobalKey<FormState>();
-  final <%= className %>Service _service = <%= className %>Service();
+  late final <%= className %>Service _service = <%= className %>Service();
 
-  <% relations.forEach(r => { if(r.type==='many-to-one'){ %>
-  final <%= r.to.toLowerCase() %>Service = <%= r.to %>Service();
-  List<<%= r.to %>> <%= r.to.toLowerCase() %>s = [];
-  <%= r.to %>? selected<%= r.to %>;
-  <% } }) %>
+  <% relations.forEach(r => { %>
+  late final <%= r.name %>Service <%= r.name.toLowerCase() %>Svc = <%= r.name %>Service();
+  List<<%= r.name %>> <%= r.name.toLowerCase() %>s = [];
+  <%= r.name %>? selected<%= r.name %>;
+  String? id_<%= r.name.toLowerCase() %>;
+  <% }) %>
 
   <% fields.forEach(f => { if(!f.primary){ %>
   late String <%= f.name %> = widget.item?.<%= f.name %> ?? '';
@@ -38,24 +39,34 @@ class _<%= className %>FormPageState extends State<<%= className %>FormPage> {
   @override
   void initState() {
     super.initState();
-    <% relations.forEach(r => { if(r.type==='many-to-one'){ %>
-    _load<%= r.to %>s();
-    <% } }) %>
+    <% relations.forEach(r => { %>
+    _load<%= r.name %>s();
+    <% }) %>
   }
 
-  <% relations.forEach(r => { if(r.type==='many-to-one'){ %>
-  Future<void> _load<%= r.to %>s() async {
-    <%= r.to.toLowerCase() %>s = await <%= r.to.toLowerCase() %>Service.listar();
-    if (widget.item?.<%= r.to.toLowerCase() %> != null) {
-      selected<%= r.to %> = widget.item!.<%= r.to.toLowerCase() %>;
+  <% relations.forEach(r => { %>
+  Future<void> _load<%= r.name %>s() async {
+    <%= r.name.toLowerCase() %>s = await <%= r.name.toLowerCase() %>Svc.listar();
+    if (widget.item?.id_<%= r.name.toLowerCase() %> != null) {
+      selected<%= r.name %> = <%= r.name.toLowerCase() %>s.firstWhere(
+        (e) => e.id == widget.item!.id_<%= r.name.toLowerCase() %>,
+        orElse: () => <%= r.name.toLowerCase() %>s.first,
+      );
+      id_<%= r.name.toLowerCase() %> = selected<%= r.name %>?.id ?? '';
     }
     setState(() {});
   }
-  <% } }) %>
+  <% }) %>
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     _formKey.currentState!.save();
+
+    <% relations.forEach(r => { %>
+    if (selected<%= r.name %> != null) {
+      id_<%= r.name.toLowerCase() %> = selected<%= r.name %>!.id ?? '';
+    }
+    <% }) %>
 
     setState(() => isLoading = true);
 
@@ -66,10 +77,9 @@ class _<%= className %>FormPageState extends State<<%= className %>FormPage> {
             <% } else if(!f.primary){ %>
             <%= f.name %>: <%= f.name %>,
             <% } }) %>
-            <% relations.forEach(r => { 
-                if(r.type === 'many-to-one'){ %>
-                    <%= r.to.toLowerCase() %>: selected<%= r.to %>,
-                    <% } }) %>
+            <% relations.forEach(r => { %>
+                id_<%= r.name.toLowerCase() %>: id_<%= r.name.toLowerCase() %>,
+            <% }) %>
     );
 
     if (widget.item == null) {
@@ -111,21 +121,23 @@ class _<%= className %>FormPageState extends State<<%= className %>FormPage> {
                     const SizedBox(height: 12),
                     <% } }) %>
 
-                    <% relations.forEach(r => { if(r.type==='many-to-one'){ %>
-                    DropdownButtonFormField<<%= r.to %>>(
-                      value: selected<%= r.to %>,
-                      decoration: InputDecoration(labelText: '<%= r.to %>'),
-                      items: <%= r.to.toLowerCase() %>s
+                    <% relations.forEach(r => { %>
+                    DropdownButtonFormField<<%= r.name %>>(
+                      value: selected<%= r.name %>,
+                      decoration: InputDecoration(labelText: '<%= r.name %>'),
+                      items: <%= r.name.toLowerCase() %>s
                           .map((e) => DropdownMenuItem(
                                 value: e,
-                                child: Text(e.nombre),
+                                child: Text(e.nombre ?? ''),
                               ))
                           .toList(),
-                      onChanged: (v) =>
-                          setState(() => selected<%= r.to %> = v),
+                      onChanged: (v) => setState(() {
+                        selected<%= r.name %> = v;
+                        id_<%= r.name.toLowerCase() %> = v?.id ?? '';
+                      }),
                     ),
                     const SizedBox(height: 12),
-                    <% } }) %>
+                    <% }) %>
 
                     ElevatedButton.icon(
                       icon: const Icon(Icons.save),

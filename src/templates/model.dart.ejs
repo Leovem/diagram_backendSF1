@@ -5,32 +5,31 @@ class <%= className %> {
     <%= f.type === 'int' ? 'int?' : f.type === 'double' ? 'double?' : 'String?' %> <%= f.name %>;
   <% }) %>
 
-  <% relations.forEach(r => { 
-    if (r.type === 'many-to-one' || r.type === 'one-to-one') { %>
-      <%= r.to %>? <%= r.to.toLowerCase() %>;
-  <% } }) %>
+  <% relations.forEach(r => { %>
+    String? id_<%= r.name.toLowerCase() %>;
+  <% }) %>
 
   <%= className %>({
     <% fields.forEach(f => { %>
       this.<%= f.name %>,
     <% }) %>
-    <% relations.forEach(r => { 
-      if (r.type === 'many-to-one' || r.type === 'one-to-one') { %>
-        this.<%= r.to.toLowerCase() %>,
-    <% } }) %>
+    <% relations.forEach(r => { %>
+      this.id_<%= r.name.toLowerCase() %>,
+    <% }) %>
   });
 
   factory <%= className %>.fromJson(Map<String, dynamic> json) {
     return <%= className %>(
       <% fields.forEach(f => { %>
-        <%= f.name %>: json['<%= f.name %>']<%= f.name === 'id' ? '?.toString()' : '' %>,
+        <% if(f.name === 'id') { %>
+          <%= f.name %>: json['<%= f.name %>']?.toString(),
+        <% } else { %>
+          <%= f.name %>: json['<%= f.name %>']<%= f.type === 'int' ? '?.toInt()' : f.type === 'double' ? '?.toDouble()' : '' %>,
+        <% } %>
       <% }) %>
-      <% relations.forEach(r => { 
-        if (r.type === 'many-to-one' || r.type === 'one-to-one') { %>
-          <%= r.to.toLowerCase() %>: json['<%= r.to.toLowerCase() %>'] != null
-              ? <%= r.to %>.fromJson(json['<%= r.to.toLowerCase() %>'])
-              : null,
-      <% } }) %>
+      <% relations.forEach(r => { %>
+        id_<%= r.name.toLowerCase() %>: json['id_<%= r.name.toLowerCase() %>']?.toString(),
+      <% }) %>
     );
   }
 
@@ -39,10 +38,9 @@ class <%= className %> {
       <% fields.forEach(f => { %>
         '<%= f.name %>': <%= f.name %>,
       <% }) %>
-      <% relations.forEach(r => { 
-        if (r.type === 'many-to-one' || r.type === 'one-to-one') { %>
-          '<%= r.to.toLowerCase() %>': <%= r.to.toLowerCase() %>?.toJson(),
-      <% } }) %>
+      <% relations.forEach(r => { %>
+        'id_<%= r.name.toLowerCase() %>': id_<%= r.name.toLowerCase() %>,
+      <% }) %>
     };
   }
 }

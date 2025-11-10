@@ -28,13 +28,62 @@ async function generateCode(diagramRequest) {
     await fs.ensureDir(path.join(libDir, "services"));
     await fs.ensureDir(path.join(libDir, "pages"));
 
-    const manyToMany = diagramRequest.relationships.filter(r => r.type === "many-to-many");
+    const manyToMany = diagramRequest.relationships
+        .filter(r => r.type === "many_to_many")
+        .map(r => {
+            const sourceClass = diagramRequest.classes.find(c => c.id === r.sourceId);
+            const targetClass = diagramRequest.classes.find(c => c.id === r.targetId);
+
+            return {
+                source: {
+                    id: sourceClass.id,
+                    name: sourceClass.name
+                },
+                target: {
+                    id: targetClass.id,
+                    name: targetClass.name
+                }
+            };
+        });
 
     for (const umlClass of diagramRequest.classes) {
+
+        let relations = [];
+
+        relations = relations.concat(
+            diagramRequest.relationships
+                .filter(r =>
+                    r.targetId === umlClass.id &&
+                    ['one_to_one', 'one_to_many'].includes(r.type)
+                )
+                .map(r => {
+                    const sourceClass = diagramRequest.classes.find(c => c.id === r.sourceId);
+                    return sourceClass
+                        ? { id: sourceClass.id, name: sourceClass.name }
+                        : null;
+                })
+                .filter(r => r !== null)
+        );
+
+        relations = relations.concat(
+            diagramRequest.relationships
+                .filter(r =>
+                    r.sourceId === umlClass.id &&
+                    ['inheritance', 'aggregation', 'composition'].includes(r.type)
+                )
+                .map(r => {
+                    const targetClass = diagramRequest.classes.find(c => c.id === r.targetId);
+                    return targetClass
+                        ? { id: targetClass.id, name: targetClass.name }
+                        : null;
+                })
+                .filter(r => r !== null)
+        );
+
         const ctx = {
             className: umlClass.name,
             fields: umlClass.attributes,
-            relations: diagramRequest.relationships.filter(r => r.from === umlClass.name || r.to === umlClass.name)
+            relations: relations
         };
 
         await renderTemplate("model.dart.ejs", ctx, path.join(libDir, "models", `${umlClass.name.toLowerCase()}.dart`));
@@ -47,9 +96,66 @@ async function generateCode(diagramRequest) {
     }
 
     for (const rel of manyToMany) {
-        const ctx = { fromClass: rel.from, toClass: rel.to };
-        await renderTemplate("many_to_many_page.dart.ejs", ctx, path.join(libDir, "pages", `${rel.from.toLowerCase()}_${rel.to.toLowerCase()}_page.dart`));
+        const ctx = {
+            source: rel.source,
+            target: rel.target,
+            pivot: {
+                name: `${rel.source.name}${rel.target.name}`,
+                source: rel.source,
+                target: rel.target
+            }
+        };
+
+        await renderTemplate(
+            "many_to_many_page.dart.ejs",
+            ctx,
+            path.join(
+                libDir,
+                "pages",
+                `${rel.source.name.toLowerCase()}_${rel.target.name.toLowerCase()}_page.dart`
+            )
+        );
+
+        await renderTemplate(
+            "service.dart.ejs",
+            {
+                className: ctx.pivot.name,
+                fields: [
+                    { name: `${rel.source.name.toLowerCase()}Id`, type: "int" },
+                    { name: `${rel.target.name.toLowerCase()}Id`, type: "int" }
+                ],
+                relations: [
+                    { id: rel.source.id, name: rel.source.name },
+                    { id: rel.target.id, name: rel.target.name }
+                ]
+            },
+            path.join(
+                libDir,
+                "services",
+                `${ctx.pivot.name.toLowerCase()}_service.dart`
+            )
+        );
+
+        await renderTemplate(
+        "model.dart.ejs",
+        {
+            className: ctx.pivot.name,
+            fields: [
+                { name: "id", type: "String" }
+            ],
+            relations: [
+                { id: rel.source.id, name: rel.source.name },
+                { id: rel.target.id, name: rel.target.name }
+            ]
+        },
+        path.join(
+            libDir,
+            "models",
+            `${ctx.pivot.name.toLowerCase()}.dart`
+        )
+    );
     }
+
 
     await renderTemplate("home_page.dart.ejs", {
         classes: diagramRequest.classes,

@@ -1,11 +1,9 @@
-<%_ // service.dart.ejs _%>
-
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/<%= className.toLowerCase() %>.dart';
 
 class <%= className %>Service {
-  static const String baseUrl = 'http://localhost:8080/api/<%= className.toLowerCase() %>s';
+  static const String baseUrl = 'http://localhost:8080/api/<%= className.toLowerCase() %>';
 
   Future<List<<%= className %>>> listar() async {
     final res = await http.get(Uri.parse(baseUrl));
@@ -32,7 +30,7 @@ class <%= className %>Service {
 
   Future<<%= className %>> actualizar(<%= className %> entidad) async {
     final res = await http.put(
-      Uri.parse('$baseUrl/${entidad.id}'),
+      Uri.parse(baseUrl),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode(entidad.toJson()),
     );
@@ -43,7 +41,7 @@ class <%= className %>Service {
     }
   }
 
-  Future<void> eliminar(int id) async {
+  Future<void> eliminar(String id) async {
     final res = await http.delete(Uri.parse('$baseUrl/$id'));
     if (res.statusCode != 204 && res.statusCode != 200) {
       throw Exception('Error al eliminar <%= className.toLowerCase() %>');

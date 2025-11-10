@@ -40,7 +40,7 @@ class _<%= className %>ListPageState extends State<<%= className %>ListPage> {
   }
 
   void _delete(<%= className %> item) async {
-    await _service.eliminar(int.parse(item.id!));
+    await _service.eliminar(item.id!);
     _loadItems();
   }
 
@@ -59,7 +59,7 @@ class _<%= className %>ListPageState extends State<<%= className %>ListPage> {
                   margin: const EdgeInsets.symmetric(vertical: 6),
                   child: ListTile(
                     title: Text(e.nombre ?? ''),
-                    subtitle: <%- relations.length > 0
+                    subtitle: <%- relations && relations.length > 0
                         ? 'Text("Relacionado")'
                         : 'null' %>,
                     trailing: Row(

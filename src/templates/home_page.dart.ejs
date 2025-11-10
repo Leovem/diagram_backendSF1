@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../pages/<%= c.name.toLowerCase() %>_list_page.dart';
 <% }) %>
 <% manyToMany.forEach(r=>{ %>
-import '<%= r.from.toLowerCase() %>_<%= r.to.toLowerCase() %>_page.dart';
+import '../pages/<%= r.source.name.toLowerCase() %>_<%= r.target.name.toLowerCase() %>_page.dart';
 <% }) %>
 
 class HomePage extends StatelessWidget {
@@ -33,10 +33,10 @@ class HomePage extends StatelessWidget {
             <% manyToMany.forEach(r=>{ %>
             Card(
               child: ListTile(
-                title: const Text('Asignaciones <%= r.from %> - <%= r.to %>'),
+                title: const Text('Asignaciones <%= r.source.name %> - <%= r.target.name %>'),
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const <%= r.from %><%= r.to %>Page()),
+                  MaterialPageRoute(builder: (_) => const <%= r.source.name %><%= r.target.name %>Page()),
                 ),
               ),
             ),

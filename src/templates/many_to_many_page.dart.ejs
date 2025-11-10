@@ -1,60 +1,93 @@
 <%_ // many_to_many_page.dart.ejs _%>
 
 import 'package:flutter/material.dart';
-import '../models/<%= fromClass.toLowerCase() %>.dart';
-import '../models/<%= toClass.toLowerCase() %>.dart';
-import '../services/<%= fromClass.toLowerCase() %>_service.dart';
-import '../services/<%= toClass.toLowerCase() %>_service.dart';
+import '../models/<%= source.name.toLowerCase() %>.dart';
+import '../models/<%= target.name.toLowerCase() %>.dart';
+import '../models/<%= pivot.name.toLowerCase() %>.dart';
+import '../services/<%= source.name.toLowerCase() %>_service.dart';
+import '../services/<%= target.name.toLowerCase() %>_service.dart';
+import '../services/<%= pivot.name.toLowerCase() %>_service.dart';
 
-class <%= fromClass %><%= toClass %>Page extends StatefulWidget {
-  const <%= fromClass %><%= toClass %>Page({Key? key}) : super(key: key);
+class <%= source.name %><%= target.name %>Page extends StatefulWidget {
+  const <%= source.name %><%= target.name %>Page({Key? key}) : super(key: key);
 
   @override
-  State<<%= fromClass %><%= toClass %>Page> createState() =>
-      _<%= fromClass %><%= toClass %>PageState();
+  State<<%= source.name %><%= target.name %>Page> createState() =>
+      _<%= source.name %><%= target.name %>PageState();
 }
 
-class _<%= fromClass %><%= toClass %>PageState
-    extends State<<%= fromClass %><%= toClass %>Page> {
-  List<<%= fromClass %>> fromItems = [];
-  List<<%= toClass %>> toItems = [];
-  List<Map<String, dynamic>> asignaciones = [];
+class _<%= source.name %><%= target.name %>PageState
+    extends State<<%= source.name %><%= target.name %>Page> {
+  List<<%= source.name %>> sourceItems = [];
+  List<<%= target.name %>> targetItems = [];
+  List<<%= pivot.name %>> asignaciones = [];
 
-  <%= fromClass %>? selectedFrom;
-  <%= toClass %>? selectedTo;
+  <%= source.name %>? selectedSource;
+  <%= target.name %>? selectedTarget;
 
-  final fromService = <%= fromClass %>Service();
-  final toService = <%= toClass %>Service();
+  String? id_<%= source.name.toLowerCase() %>;
+  String? id_<%= target.name.toLowerCase() %>;
+
+  final sourceService = <%= source.name %>Service();
+  final targetService = <%= target.name %>Service();
+  final pivotService = <%= pivot.name %>Service();
 
   @override
   void initState() {
     super.initState();
-    _loadData();
+    _loadSources();
+    _loadTargets();
+    _loadAsignaciones();
   }
 
-  Future<void> _loadData() async {
-    fromItems = await fromService.listar();
-    toItems = await toService.listar();
-    // cargar asignaciones desde endpoint
+  Future<void> _loadSources() async {
+    sourceItems = await sourceService.listar();
+    if (sourceItems.isNotEmpty) {
+      selectedSource = sourceItems.first;
+      id_<%= source.name.toLowerCase() %> = selectedSource?.id ?? '';
+    }
     setState(() {});
   }
 
-  void _agregar() async {
-    if (selectedFrom == null || selectedTo == null) return;
-    // llamar endpoint POST para crear asignación
-    _loadData();
+  Future<void> _loadTargets() async {
+    targetItems = await targetService.listar();
+    if (targetItems.isNotEmpty) {
+      selectedTarget = targetItems.first;
+      id_<%= target.name.toLowerCase() %> = selectedTarget?.id ?? '';
+    }
+    setState(() {});
   }
 
-  void _eliminar(Map<String, dynamic> asignacion) async {
-    // llamar endpoint DELETE
-    _loadData();
+  Future<void> _loadAsignaciones() async {
+    asignaciones = await pivotService.listar();
+    setState(() {});
+  }
+
+  Future<void> _agregar() async {
+    if (selectedSource == null || selectedTarget == null) return;
+
+    final nuevaAsignacion = <%= pivot.name %>(
+      id_<%= source.name.toLowerCase() %>: selectedSource?.id,
+      id_<%= target.name.toLowerCase() %>: selectedTarget?.id,
+    );
+
+    await pivotService.crear(nuevaAsignacion);
+    _loadAsignaciones();
+  }
+
+  Future<void> _eliminar(<%= pivot.name %> asignacion) async {
+    final asignacionId = asignacion.id;
+    if (asignacionId == null) return;
+    await pivotService.eliminar(asignacionId);
+    _loadAsignaciones();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar:
-          AppBar(title: Text('Asignaciones <%= fromClass %> - <%= toClass %>')),
+      appBar: AppBar(
+        title: Text('Asignaciones <%= source.name %> - <%= target.name %>'),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -62,61 +95,75 @@ class _<%= fromClass %><%= toClass %>PageState
             Row(
               children: [
                 Expanded(
-                  child: DropdownButton<<%= fromClass %>>(
-                    value: selectedFrom,
-                    items: fromItems
+                  child: DropdownButtonFormField<<%= source.name %>>(
+                    value: selectedSource,
+                    decoration: InputDecoration(labelText: '<%= source.name %>'),
+                    items: sourceItems
                         .map((e) => DropdownMenuItem(
                               value: e,
-                              child: Text(e.nombre!),
+                              child: Text(e.nombre ?? e.id ?? e.toString()),
                             ))
                         .toList(),
-                    onChanged: (v) => setState(() => selectedFrom = v),
-                    hint: Text('<%= fromClass %>'),
+                    onChanged: (v) => setState(() {
+                      selectedSource = v;
+                      id_<%= source.name.toLowerCase() %> = v?.id;
+                    }),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: DropdownButton<<%= toClass %>>(
-                    value: selectedTo,
-                    items: toItems
+                  child: DropdownButtonFormField<<%= target.name %>>(
+                    value: selectedTarget,
+                    decoration: InputDecoration(labelText: '<%= target.name %>'),
+                    items: targetItems
                         .map((e) => DropdownMenuItem(
                               value: e,
-                              child: Text(e.nombre!),
+                              child: Text(e.nombre ?? e.id ?? e.toString()),
                             ))
                         .toList(),
-                    onChanged: (v) => setState(() => selectedTo = v),
-                    hint: Text('<%= toClass %>'),
+                    onChanged: (v) => setState(() {
+                      selectedTarget = v;
+                      id_<%= target.name.toLowerCase() %> = v?.id;
+                    }),
                   ),
                 ),
-                IconButton(icon: Icon(Icons.add), onPressed: _agregar),
+                IconButton(
+                  icon: const Icon(Icons.add),
+                  onPressed: _agregar,
+                ),
               ],
             ),
             const SizedBox(height: 20),
             Expanded(
-              child: DataTable(
-                columns: const [
-                  DataColumn(label: Text('<%= fromClass %>')),
-                  DataColumn(label: Text('<%= toClass %>')),
-                  DataColumn(label: Text('Acciones')),
-                ],
-                rows: asignaciones
-                    .map(
-                      (a) => DataRow(
-                        cells: [
-                          DataCell(Text(
-                              a['<%= fromClass.toLowerCase() %>'].nombre!)),
-                          DataCell(Text(
-                              a['<%= toClass.toLowerCase() %>'].nombre!)),
-                          DataCell(
-                            IconButton(
-                              icon: Icon(Icons.delete),
-                              onPressed: () => _eliminar(a),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.vertical,
+                child: DataTable(
+                  columns: const [
+                    DataColumn(label: Text('<%= source.name %>')),
+                    DataColumn(label: Text('<%= target.name %>')),
+                    DataColumn(label: Text('Acciones')),
+                  ],
+                  rows: asignaciones
+                      .map(
+                        (a) => DataRow(
+                          cells: [
+                            DataCell(
+                              Text(a.id_<%= source.name.toLowerCase() %> ?? ''),
                             ),
-                          ),
-                        ],
-                      ),
-                    )
-                    .toList(),
+                            DataCell(
+                              Text(a.id_<%= target.name.toLowerCase() %> ?? ''),
+                            ),
+                            DataCell(
+                              IconButton(
+                                icon: const Icon(Icons.delete),
+                                onPressed: () => _eliminar(a),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                      .toList(),
+                ),
               ),
             ),
           ],
